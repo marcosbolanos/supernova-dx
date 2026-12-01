@@ -13,8 +13,8 @@ dnf5 -y --refresh upgrade ca-certificates
 
 # COSMIC 1.12 fixes the duplicate_frame race that freezes screen sharing.
 # https://github.com/pop-os/cosmic-protocols/pull/92
-# Remove --enablerepo=updates-testing once Fedora stable provides >= 1.12.0.
-dnf5 -y --refresh --enablerepo=updates-testing install \
+# Fedora 45 provides the fix in stable; keep this minimum version requirement.
+dnf5 -y --refresh install \
   'xdg-desktop-portal-cosmic >= 1.12.0'
 
 # Install Packages
