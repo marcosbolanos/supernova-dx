@@ -17,6 +17,14 @@ ExecStart=
 ExecStart=/usr/bin/bootc upgrade --quiet
 EOF
 
+# bootc-image-builder and bootc install need a default root filesystem.
+# The Fedora Atomic Desktop base images do not set one; Fedora Atomic uses btrfs.
+mkdir -p /usr/lib/bootc/install
+cat >/usr/lib/bootc/install/00-supernova-dx.toml <<'EOF'
+[install.filesystem.root]
+type = "btrfs"
+EOF
+
 # Enable/start needed services
 systemctl enable podman.socket
 systemctl enable docker.service
