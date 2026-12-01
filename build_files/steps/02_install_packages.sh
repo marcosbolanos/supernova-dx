@@ -15,6 +15,18 @@ readarray -t INCLUDED_PACKAGES < /tmp/included-packages
 # Update the system CA certificates
 dnf5 -y --refresh upgrade ca-certificates
 
+# The full FFmpeg and FDK AAC packages come from RPM Fusion, not Fedora.
+FEDORA_VERSION=$(rpm -E %fedora)
+dnf5 -y install \
+  "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${FEDORA_VERSION}.noarch.rpm" \
+  "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${FEDORA_VERSION}.noarch.rpm"
+
+# Replace the base image's restricted FFmpeg and its conflicting libraries.
+# Keep --allowerasing scoped to this deliberate codec replacement.
+if rpm -q ffmpeg-free >/dev/null 2>&1; then
+  dnf5 -y swap ffmpeg-free ffmpeg --allowerasing
+fi
+
 # COSMIC 1.12 fixes the duplicate_frame race that freezes screen sharing.
 # https://github.com/pop-os/cosmic-protocols/pull/92
 # Fedora 45 provides the fix in stable; keep this minimum version requirement.

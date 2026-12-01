@@ -20,6 +20,14 @@ Recheck package availability and dependencies whenever changing Fedora releases.
 Do not use another Fedora release's COPR chroot to bypass a missing build.
 
 Docker CE and VS Code use the repository files under `system_files/yum.repos.d`.
+RPM Fusion free and nonfree release packages are installed for the image's Fedora
+version to supply `ffmpeg`, `ffmpeg-libs`, and `fdk-aac`. The base's `ffmpeg-free`
+is explicitly swapped for full FFmpeg. Cleanup disables RPM Fusion in the
+finished image; subsequent image builds configure it again.
+
+The unavailable `mozilla-fira-mono-fonts` selection is replaced by Fedora's
+`fira-code-fonts`, a related programming font with ligatures, not an exact rename.
+
 Other repositories are inherited from the Fedora COSMIC base. Required packages
 must resolve without `--skip-unavailable`; missing dependencies block publishing.
 
