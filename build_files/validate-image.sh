@@ -13,4 +13,10 @@ while IFS= read -r package; do
     exit 1
   fi
 done < /tmp/forbidden-packages
-rpm -q --whatprovides 'xdg-desktop-portal-cosmic >= 1.12.0'
+# rpm -q --whatprovides does not accept version conditions, so compare versions here.
+portal_version=$(rpm -q --qf '%{VERSION}' xdg-desktop-portal-cosmic)
+if [[ $(rpm --eval "%{lua: print(rpm.vercmp('${portal_version}', '1.12.0'))}") -lt 0 ]]; then
+  echo "xdg-desktop-portal-cosmic ${portal_version} is older than 1.12.0" >&2
+  exit 1
+fi
+echo "xdg-desktop-portal-cosmic ${portal_version}"
