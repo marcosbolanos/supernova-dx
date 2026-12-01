@@ -30,7 +30,7 @@ for repo_file in /etc/yum.repos.d/*phracek*PyCharm*.repo; do
   [[ -f "$repo_file" ]] || continue
   sed -i 's@enabled=1@enabled=0@g' "$repo_file"
 done
-sed -i 's@enabled=1@enabled=0@g' /etc/yum.repos.d/fedora-cisco-openh264.repo
+sed -i 's@enabled=1@enabled=0@g' /usr/share/dnf5/repos.d/fedora-cisco-openh264.repo
 # NOTE: we won't use dnf5 copr plugin for ublue-os/akmods until our upstream provides the COPR standard naming
 
 for i in /etc/yum.repos.d/rpmfusion-*; do
