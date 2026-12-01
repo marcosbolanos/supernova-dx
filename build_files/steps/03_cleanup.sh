@@ -33,7 +33,7 @@ done
 sed -i 's@enabled=1@enabled=0@g' /usr/share/dnf5/repos.d/fedora-cisco-openh264.repo
 # NOTE: we won't use dnf5 copr plugin for ublue-os/akmods until our upstream provides the COPR standard naming
 
-for i in /etc/yum.repos.d/rpmfusion-*; do
+for i in /usr/share/dnf5/repos.d/rpmfusion-*; do
   [[ -f "$i" ]] || continue
   sed -i 's@enabled=1@enabled=0@g' "$i"
 done
