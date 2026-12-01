@@ -1,0 +1,11 @@
+# Anaconda installer environment for the supernova-dx ISO.
+# image-builder turns this container into an ISO (bootc-generic-iso) and copies
+# PAYLOAD_REF into it, so the installer works without network.
+# See https://github.com/osbuild/image-builder-cli/blob/main/doc/20-advanced/20-bootc/10-isos.md
+ARG BASE_IMAGE=quay.io/fedora/fedora-bootc:45
+FROM ${BASE_IMAGE}
+
+ARG PAYLOAD_REF=ghcr.io/marcosbolanos/supernova-dx:latest
+
+RUN --mount=type=bind,source=src,target=/src \
+  PAYLOAD_REF="${PAYLOAD_REF}" bash /src/build.sh

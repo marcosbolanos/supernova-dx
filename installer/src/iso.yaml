@@ -1,0 +1,11 @@
+label: "Supernova-DX"
+grub2:
+  default: "0"
+  timeout: "10"
+  entries:
+    - name: "Install Supernova DX"
+      linux: "/images/pxeboot/vmlinuz inst.stage2=hd:LABEL=Supernova-DX inst.graphical selinux=0 rhgb quiet"
+      initrd: "/images/pxeboot/initrd.img"
+    - name: "Install Supernova DX (basic graphics)"
+      linux: "/images/pxeboot/vmlinuz inst.stage2=hd:LABEL=Supernova-DX inst.graphical nomodeset selinux=0 quiet"
+      initrd: "/images/pxeboot/initrd.img"
