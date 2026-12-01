@@ -11,6 +11,12 @@ readarray -t INCLUDED_PACKAGES < <(jq -r "(.include // []) | sort | unique[]" /t
 # Update the system CA certificates
 dnf5 -y --refresh upgrade ca-certificates
 
+# COSMIC 1.12 fixes the duplicate_frame race that freezes screen sharing.
+# https://github.com/pop-os/cosmic-protocols/pull/92
+# Remove --enablerepo=updates-testing once Fedora stable provides >= 1.12.0.
+dnf5 -y --refresh --enablerepo=updates-testing install \
+  'xdg-desktop-portal-cosmic >= 1.12.0'
+
 # Install Packages
 if [[ "${#INCLUDED_PACKAGES[@]}" -gt 0 ]]; then
   dnf -y install "${INCLUDED_PACKAGES[@]}" --skip-unavailable
