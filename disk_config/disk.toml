@@ -1,2 +1,12 @@
+# image-builder crashes when only a disk minsize is set with a btrfs root
+# ("unknown fs type: btrfs for /"), so describe the btrfs volume explicitly.
 [customizations.disk]
 minsize = "20 GiB"
+
+[[customizations.disk.partitions]]
+type = "btrfs"
+minsize = "18 GiB"
+
+[[customizations.disk.partitions.subvolumes]]
+name = "root"
+mountpoint = "/"
