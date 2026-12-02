@@ -1,7 +1,7 @@
 label: "Supernova-DX"
 grub2:
-  default: "0"
-  timeout: "10"
+  default: 0
+  timeout: 10
   entries:
     - name: "Install Supernova DX"
       linux: "/images/pxeboot/vmlinuz inst.stage2=hd:LABEL=Supernova-DX inst.graphical selinux=0 rhgb quiet"

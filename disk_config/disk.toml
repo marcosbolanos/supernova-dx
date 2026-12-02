@@ -1,3 +1,2 @@
-[[customizations.filesystem]]
-mountpoint = "/"
+[customizations.disk]
 minsize = "20 GiB"
