@@ -79,8 +79,24 @@ DRACUT_NO_XATTR=1 dracut --force --zstd --reproducible --no-hostonly \
 # Do not use containers-storage: bootc then copies each layer to /var/tmp,
 # which is a RAM overlay of about 1.6 GB in the live installer.
 # Installed systems update from the registry.
+# The installer boots with selinux=0 (see iso.yaml), because image-builder
+# does not label the squashfs. Do not let Anaconda copy that to the installed
+# system: set SELinux explicitly, and remove selinux from preserved_arguments.
 cat >/usr/share/anaconda/interactive-defaults.ks <<EOF
 bootc --source-imgref oci:/usr/share/supernova-dx/payload:latest --target-imgref ${PAYLOAD_REF}
+selinux --enforcing
+EOF
+
+cat >/etc/anaconda/conf.d/90-supernova-dx.conf <<'EOF'
+[Bootloader]
+# The Fedora default list, without selinux.
+preserved_arguments =
+    cio_ignore zfcp.allow_lun_scan
+    speakup_synth apic noapic apm ide noht acpi video
+    pci nodmraid nompath nomodeset noiswmd fips
+    biosdevname ipv6.disable net.ifnames net.ifnames.prefix
+    nosmt vga rd.net.dns rd.net.dns-resolve-mode rd.net.dns-backend console
+    clk_ignore_unused pd_ignore_unused arm64.nopauth systemd.tpm2_wait
 EOF
 
 mkdir -p /usr/lib/image-builder/bootc
