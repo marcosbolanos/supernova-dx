@@ -2,3 +2,6 @@ cosign.key
 _build_*
 output
 _build-*/**
+
+# OCI layout of the image, copied in by the disk image workflow
+installer/payload/

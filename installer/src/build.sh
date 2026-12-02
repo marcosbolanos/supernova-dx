@@ -75,11 +75,26 @@ DRACUT_NO_XATTR=1 dracut --force --zstd --reproducible --no-hostonly \
   --add anaconda \
   "/usr/lib/modules/${kernels[0]}/initramfs.img" "${kernels[0]}"
 
-# Install the image that image-builder copies into the ISO's container storage.
-# Installed systems then update from the registry.
+# Install the image from the OCI layout in the ISO (see the Containerfile).
+# Do not use containers-storage: bootc then copies each layer to /var/tmp,
+# which is a RAM overlay of about 1.6 GB in the live installer.
+# Installed systems update from the registry.
 cat >/usr/share/anaconda/interactive-defaults.ks <<EOF
-bootc --source-imgref containers-storage:${PAYLOAD_REF} --target-imgref ${PAYLOAD_REF}
+bootc --source-imgref oci:/usr/share/supernova-dx/payload:latest --target-imgref ${PAYLOAD_REF}
 EOF
 
 mkdir -p /usr/lib/image-builder/bootc
 cp /src/iso.yaml /usr/lib/image-builder/bootc/iso.yaml
+
+# Lorax normally writes this. Without it, Fedora 45 Anaconda calls itself
+# "anaconda bluesky" and shows a pre-release warning.
+. /etc/os-release
+cat >/.buildstamp <<EOF
+[Main]
+Product=Supernova DX
+Version=${VERSION_ID}
+BugURL=https://github.com/marcosbolanos/supernova-dx/issues
+IsFinal=True
+UUID=$(date -u +%Y%m%d%H%M).$(uname -m)
+Variant=
+EOF

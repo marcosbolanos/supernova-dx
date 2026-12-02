@@ -66,28 +66,35 @@ jobs:
       # image-builder reads images from root's container storage.
       - name: Pull image
         run: |
-          sudo podman pull "${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}"
           sudo podman pull "${IMAGE_BUILDER}"
+          if [[ "${{ matrix.disk-type }}" != "iso" ]]; then
+            sudo podman pull "${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}"
+          fi
 
       - name: Build installer environment
         if: matrix.disk-type == 'iso'
         run: |
+          # Keep the registry's compressed layers, so installed systems have the
+          # same layer digests as GHCR and their first update is small.
+          skopeo copy --retry-times 3 \
+            "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}" \
+            oci:installer/payload:latest
           sudo podman build \
             --cap-add sys_admin --security-opt label=disable \
             --build-arg PAYLOAD_REF="${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}" \
             -t localhost/${IMAGE_NAME}-installer \
             installer
+          rm -rf installer/payload
 
       - name: Build disk image
         run: |
           IMAGE_REF="${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}"
           if [[ "${{ matrix.disk-type }}" == "iso" ]]; then
-            # The installer environment boots the ISO. The image is copied into
-            # the ISO, and Anaconda installs it from there.
+            # The installer environment boots the ISO. It contains the image as
+            # an OCI layout, and Anaconda installs it from there.
             # The filesystem type only affects the installer build, not the installed system.
             args=(
               --bootc-ref "localhost/${IMAGE_NAME}-installer"
-              --bootc-installer-payload-ref "${IMAGE_REF}"
               --bootc-default-fs ext4
               bootc-generic-iso
             )
