@@ -82,9 +82,20 @@ DRACUT_NO_XATTR=1 dracut --force --zstd --reproducible --no-hostonly \
 # The installer boots with selinux=0 (see iso.yaml), because image-builder
 # does not label the squashfs. Do not let Anaconda copy that to the installed
 # system: set SELinux explicitly, and remove selinux from preserved_arguments.
+#
+# With SELinux off in the installer, Anaconda also does not label the files it
+# writes after the bootc deploy (/etc/shadow, /etc/passwd, home folders), and
+# logins fail on the installed system. setfiles only writes the label
+# attributes, so it works with SELinux off.
 cat >/usr/share/anaconda/interactive-defaults.ks <<EOF
 bootc --source-imgref oci:/usr/share/supernova-dx/payload:latest --target-imgref ${PAYLOAD_REF}
 selinux --enforcing
+
+%post --erroronfail --log=/root/ks-relabel.log
+paths=()
+for p in /etc /var/home /var/roothome; do [ -e "\$p" ] && paths+=("\$p"); done
+setfiles -F -T 0 /etc/selinux/targeted/contexts/files/file_contexts "\${paths[@]}"
+%end
 EOF
 
 cat >/etc/anaconda/conf.d/90-supernova-dx.conf <<'EOF'
