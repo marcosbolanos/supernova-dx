@@ -156,6 +156,46 @@ jobs:
             | LC_ALL=C sort > image-provenance/rpms.tsv
           podman image inspect "$BUILT_IMAGE" > image-provenance/image-inspect.json
 
+      # Split the image into layers by package, so an update downloads only the
+      # layers of packages that changed, not one large layer from the Containerfile.
+      # https://coreos.github.io/rpm-ostree/build-chunked-oci/
+      - name: Rechunk image
+        env:
+          LOCAL_IMAGE: localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
+          RECHUNKED_IMAGE: localhost/${{ env.IMAGE_NAME }}:rechunked
+          PUBLISHED_IMAGE: docker://${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
+          TAGS: ${{ steps.metadata.outputs.tags }}
+          MAX_LAYERS: 96
+        run: |
+          set -euo pipefail
+          # buildah ran without root. Give podman in the rechunk container the same storage.
+          read -r graphroot driver < <(podman info --format '{{.Store.GraphRoot}} {{.Store.GraphDriverName}}')
+          printf '[storage]\ndriver = "%s"\ngraphroot = "%s"\nrunroot = "/run/containers/storage"\n' \
+            "$driver" "$graphroot" > "$RUNNER_TEMP/storage.conf"
+
+          # Keep the layer plan of the published image, so unchanged packages keep
+          # the same layers. Only a rechunked image has a plan to keep.
+          previous=()
+          if layers=$(skopeo inspect --raw "$PUBLISHED_IMAGE" | jq '.layers | length') \
+            && [[ "$layers" -le $((MAX_LAYERS + 1)) ]]; then
+            previous=(--previous-build "$PUBLISHED_IMAGE")
+          fi
+          echo "Previous build: ${previous[*]:-none}"
+
+          podman run --rm --privileged --security-opt label=disable \
+            -v "$graphroot:$graphroot" \
+            -v "$RUNNER_TEMP/storage.conf:/etc/containers/storage.conf:ro" \
+            "$LOCAL_IMAGE" \
+            rpm-ostree compose build-chunked-oci --bootc --format-version=2 \
+              --max-layers "$MAX_LAYERS" "${previous[@]}" \
+              --from "$LOCAL_IMAGE" --output "containers-storage:$RECHUNKED_IMAGE"
+
+          # Point all tags at the rechunked image, so the push step pushes it.
+          for tag in $TAGS; do
+            podman tag "$RECHUNKED_IMAGE" "localhost/${IMAGE_NAME}:${tag}"
+          done
+          podman image inspect "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" --format '{{len .RootFS.Layers}} layers'
+
       - name: Upload image provenance
         if: always() && steps.base.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
